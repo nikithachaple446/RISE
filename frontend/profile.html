@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile — RISE</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="site-header"></div>
+    <main class="narrow">
+      <h1>Student profile</h1>
+      <p class="section-intro">Keep personal and education details accurate so guidance stays relevant. We do not ask for identity documents or passwords for other sites.</p>
+      <div id="form-alert"></div>
+      <form id="profile-form" class="card padded form-grid">
+        <label>Full name
+          <input type="text" name="full_name" required minlength="2" />
+        </label>
+        <label>Email
+          <input type="email" name="email" readonly />
+        </label>
+        <label>Educational level
+          <select name="education_level" required>
+            <option value="ssc">10th / SSC</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="degree">Degree</option>
+            <option value="btech">B.Tech</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+        <label>Phone (optional)
+          <input type="tel" name="phone" />
+        </label>
+        <label>City
+          <input type="text" name="city" />
+        </label>
+        <label>State
+          <input type="text" name="state" />
+        </label>
+        <label>School / college
+          <input type="text" name="school_name" />
+        </label>
+        <label>Board / university
+          <input type="text" name="board" />
+        </label>
+        <label>Year of passing
+          <input type="text" name="year_of_passing" maxlength="8" />
+        </label>
+        <label>Current stream / branch
+          <input type="text" name="stream" />
+        </label>
+        <label>About you
+          <textarea name="bio" rows="4"></textarea>
+        </label>
+        <label>Interests
+          <textarea name="interests" rows="3" placeholder="Subjects, activities, careers you are curious about"></textarea>
+        </label>
+        <button class="button button-primary" id="submit-btn" type="submit">Save changes</button>
+      </form>
+    </main>
+    <div id="site-footer"></div>
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/pages/profile.js"></script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+(async function () {
+  const user = await RISE.auth.requireAuth();
+  if (!user) return;
+  RISE.layout.mount(user);
+
+  const root = document.getElementById("dashboard-root");
+  root.innerHTML = '<p class="muted">Loading your dashboard…</p>';
+
+  try {
+    const data = await RISE.api("/dashboard");
+    const first = user.full_name.split(" ")[0];
+    const modules = {
+      ssc: "Explore Intermediate streams and what they lead to.",
+      intermediate: "Compare courses, colleges, counselling and career options.",
+      degree: "Look at higher study, internships, skills and careers.",
+      btech: "Work on skills, internships, resume and interview readiness.",
+      other: "Browse general education and career guidance.",
+    };
+    root.innerHTML =
+      '<section class="page-hero">' +
+      "<div>" +
+      "<p class=\"eyebrow\">Student dashboard</p>" +
+      "<h1>Welcome, " +
+      RISE.layout.escapeHtml(first) +
+      ".</h1>" +
+      "<p class=\"hero-text-dark\">You are exploring RISE as a " +
+      RISE.layout.escapeHtml(user.education_level_label) +
+      " student. " +
+      RISE.layout.escapeHtml(modules[user.education_level] || modules.other) +
+      "</p>" +
+      "</div>" +
+      '<div class="progress-card card">' +
+      "<p>Skill progress</p>" +
+      '<div class="progress-track" aria-hidden="true"><span style="width:' +
+      data.progress.percent +
+      '%"></span></div>' +
+      "<p class=\"muted\">" +
+      data.progress.percent +
+      "% of recommended skills started or completed</p>" +
+      "</div></section>" +
+      '<section class="stat-grid">' +
+      tile("Educational level", user.education_level_label) +
+      tile("Skills completed", data.progress.completed_skills) +
+      tile("Active goals", data.active_goals) +
+      tile("Interest profile", data.has_identify ? "Saved" : "Not yet") +
+      "</section>" +
+      "<h2 class=\"section-heading\">Continue where it matters</h2>" +
+      '<div class="explore-grid">' +
+      actionCard("Guidance", "Level-specific paths, colleges and processes.", "guidance.html") +
+      actionCard("Research", "Search courses, colleges, careers and official resources.", "research.html") +
+      actionCard("Identify", "A simple interest questionnaire — not a psychometric test.", "identify.html") +
+      actionCard("Skill", "Roadmaps, free resources and progress tracking.", "skill.html") +
+      actionCard("Evolve", "Goals, next steps and career preparation.", "evolve.html") +
+      actionCard("Profile", "Keep your education details up to date.", "profile.html") +
+      "</div>" +
+      "<h2 class=\"section-heading\">Recommended next steps</h2>" +
+      '<ol class="next-steps">' +
+      data.next_steps
+        .map(function (step) {
+          return "<li class=\"card\">" + RISE.layout.escapeHtml(step) + "</li>";
+        })
+        .join("") +
+      "</ol>";
+  } catch (err) {
+    root.innerHTML = '<p class="alert alert-error">' + RISE.layout.escapeHtml(err.message) + "</p>";
+  }
+
+  function tile(label, value) {
+    return (
+      '<article class="card stat-card"><p class="muted">' +
+      RISE.layout.escapeHtml(label) +
+      "</p><p class=\"stat-value\">" +
+      RISE.layout.escapeHtml(value) +
+      "</p></article>"
+    );
+  }
+
+  function actionCard(title, text, href) {
+    return (
+      '<article class="card explore-card"><h3>' +
+      title +
+      "</h3><p>" +
+      text +
+      '</p><a class="button button-secondary" href="' +
+      href +
+      '">Open</a></article>'
+    );
+  }
+})();

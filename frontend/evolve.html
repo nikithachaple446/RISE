@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Evolve — RISE</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="site-header"></div>
+    <main class="app-main">
+      <h1>Evolve</h1>
+      <p class="section-intro">Set learning goals, track progress and follow the next step for your educational level.</p>
+      <div id="evolve-summary"></div>
+      <h2 class="section-heading">Learning goals</h2>
+      <div id="form-alert"></div>
+      <form id="goal-form" class="card padded form-grid">
+        <label>Goal
+          <input name="title" required minlength="2" placeholder="e.g. Finish a Python basics course" />
+        </label>
+        <label>Notes
+          <textarea name="notes" rows="3" placeholder="What done looks like"></textarea>
+        </label>
+        <button class="button button-primary" type="submit">Add goal</button>
+      </form>
+      <div id="goal-list" class="stack"></div>
+    </main>
+    <div id="site-footer"></div>
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/pages/evolve.js"></script>
+  </body>
+</html>

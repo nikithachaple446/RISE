@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Research — RISE</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="site-header"></div>
+    <main class="app-main">
+      <h1>Research</h1>
+      <p class="section-intro">Search educational opportunities, courses, colleges, careers and official resources. Results are guidance content, not rankings.</p>
+      <form id="research-form" class="filter-bar">
+        <label>Search
+          <input name="q" placeholder="e.g. engineering, counselling, accounting" />
+        </label>
+        <label>Type
+          <select name="kind">
+            <option value="all">All</option>
+            <option value="courses">Courses</option>
+            <option value="colleges">Colleges</option>
+            <option value="careers">Careers</option>
+            <option value="resources">Resources</option>
+          </select>
+        </label>
+        <button class="button button-primary" type="submit">Search</button>
+      </form>
+      <div id="research-results"></div>
+    </main>
+    <div id="site-footer"></div>
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/pages/research.js"></script>
+  </body>
+</html>
