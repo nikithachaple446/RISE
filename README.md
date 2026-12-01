@@ -1,123 +1,110 @@
 # RISE — Research. Identify. Skill. Evolve.
 
-RISE is a student guidance platform. It helps students research educational options, identify interests, build skills and plan next steps according to their current level: 10th / SSC, Intermediate, Degree, B.Tech, or Other.
-
-This repository is a working full-stack application (HTML/CSS/JavaScript frontend, FastAPI backend, SQLite database), not a static landing-page prototype.
-
-## Problem statement
-
-Students often choose streams, colleges and careers from rumours, coaching advertisements or incomplete WhatsApp lists. Cut-offs, fees and “management seats” are frequently misstated. RISE gives a structured place to:
-
-- See options that match the student’s current educational level
-- Read process guidance with links to official portals
-- Explore courses, colleges and careers without invented rankings or fees
-- Track skills and personal goals
-
-Interest suggestions are labelled clearly: they are **not** a scientifically validated career assessment.
+RISE is a student-guidance web application for exploring education pathways, interests, skills, and personal goals. Guidance is tailored to 10th / SSC, Intermediate, Degree, B.Tech, or Other. Interest suggestions are exploratory and are **not** a scientifically validated career assessment.
 
 ## Features
 
-- Registration, login, logout and bcrypt password hashing
-- JWT-protected student dashboard and profile (editable)
-- Level-specific guidance (streams after 10th; Intermediate counselling and colleges; degree and B.Tech career/skill tracks)
-- Research search and filters (no hostel filter)
-- Identify questionnaire with saved recommendations
-- Skill roadmaps, free learning resources and progress tracking
-- Evolve goals and recommended next steps
-- OpenAPI docs at `/docs`
+- Account registration, login, logout, bcrypt password hashing, and JWT-protected APIs
+- Editable student profile and level-specific dashboard
+- Pathway, course, college, career, and official-resource guidance
+- Research search and college filters; admissions facts link to official sources rather than invented cut-offs or fees
+- Interest questionnaire with validated answers and saved recommendations
+- Skill roadmaps, learning resources, and student-level progress tracking
+- Personal goals, status management, and recommended next steps
+- FastAPI OpenAPI documentation at `/docs`
 
-## Technologies
+## Technology Stack
 
-- Frontend: HTML, CSS, JavaScript
-- Backend: Python, FastAPI, Pydantic, SQLAlchemy
+- Frontend: HTML, CSS, and browser JavaScript modules
+- Backend: Python, FastAPI, Pydantic, and SQLAlchemy
 - Database: SQLite
-- Auth: bcrypt + JWT
+- Authentication: bcrypt password hashes and signed JWT bearer tokens
+- Tests: pytest and FastAPI's HTTP test client
 
-## Architecture
+## Project Structure
 
-The FastAPI process serves both `/api/*` and the static frontend. Authenticated pages store a JWT in `localStorage` and send it as a `Bearer` token.
-
-See `docs/architecture.md` for a short diagram.
-
-## Folder structure
-
-```
+```text
 RISE/
-  frontend/          # Pages, styles, JS modules
-  backend/app/       # FastAPI app, models, routers, seed data
-  database/          # SQLite file created on first run
-  docs/              # Extra notes
-  requirements.txt
-  run.py
-  .env.example
+  backend/app/          FastAPI configuration, models, routers, and seed data
+  database/             Default SQLite database directory
+  docs/                 Architecture notes
+  frontend/             HTML pages, styles, shared JS, and page modules
+  tests/                Isolated API and student-journey tests
+  requirements.txt       Python dependencies
+  run.py                Local Uvicorn entry point
+  .env.example          Safe configuration template
 ```
 
-## Setup
+## Installation
 
-1. Install Python 3.11+ (3.12 also works).
-2. From the project root:
+Python 3.11 or newer is recommended. From the project root:
 
-```bash
+```powershell
 python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-On macOS/Linux use `source venv/bin/activate` and `cp .env.example .env`.
+On macOS/Linux, activate with `source venv/bin/activate` and copy the template with `cp .env.example .env`.
 
-3. Set a long random `SECRET_KEY` in `.env` before any shared deployment.
+## Environment Configuration
 
-## How to run
+The application reads configuration from environment variables and the root `.env` file. `.env` is ignored by Git; do not commit it or share its contents.
 
-From the project root, with the virtual environment active:
+| Variable | Purpose | Default / guidance |
+| --- | --- | --- |
+| `APP_ENV` | Environment mode | `development`; use `production` for deployments |
+| `SECRET_KEY` | JWT signing key | Development-only fallback; production requires a unique random key of at least 32 bytes with high character diversity |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime | `10080` (7 days) |
+| `DATABASE_URL` | SQLAlchemy database URL | `sqlite:///./database/rise.db` |
+| `CORS_ORIGINS` | Allowed browser origins | Local app and frontend-server origins; production must specify explicit HTTPS origins and must not include localhost |
 
-```bash
+Before production, provide a securely generated `SECRET_KEY` and production-specific `CORS_ORIGINS` through the deployment environment or a protected `.env`. Never use the development fallback in production. Do not put credentials in source control or logs.
+
+## Database Setup And Safety
+
+The default SQLite file is `database/rise.db`. On startup, SQLAlchemy creates missing tables and the catalogue seeder inserts missing catalogue rows using natural keys. Existing rows are not deleted or overwritten. SQLite foreign-key checks are enabled for application connections.
+
+The current stabilization changes do not alter the schema, so no migration is required. If a future change modifies tables or constraints, introduce and review a migration before deploying it. Startup does not reset or delete user data.
+
+## Run The Application
+
+From the project root with the virtual environment active:
+
+```powershell
 python run.py
 ```
 
-Then open:
+Open the app at `http://127.0.0.1:8000/` and API docs at `http://127.0.0.1:8000/docs`. FastAPI serves the frontend and API from the same process. To serve the frontend separately at `http://localhost:8768`, start a second terminal and run `python -m http.server 8768 --directory frontend`; the checked-in CORS defaults permit that origin and the client calls `http://127.0.0.1:8000/api`.
 
-- App: http://127.0.0.1:8000/
-- API docs: http://127.0.0.1:8000/docs
+## Run Tests
 
-The same server hosts the frontend, so you do not need a separate static server. If you do open HTML via another port (for example Live Server on 5500), the frontend will call `http://127.0.0.1:8000/api`.
+```powershell
+python -m pytest -vv
+```
 
-## API documentation
+The test fixture sets a unique SQLite database under the operating system's temporary directory before importing the application, then disposes and removes that database at session end. Tests do not use the project database configured in `.env`.
 
-Interactive Swagger UI is at `/docs`. Main groups:
+## API Overview
 
-| Area | Prefix |
+| Area | Routes |
 | --- | --- |
-| Auth | `/api/auth` |
+| Auth | `/api/auth/register`, `/login`, `/logout`, `/me` |
 | Profile | `/api/profile` |
-| Catalogue (pathways, courses, colleges, skills, resources, guides) | `/api/...` |
-| Research search | `/api/research/search` |
-| Identify | `/api/identify` |
-| Dashboard, progress, goals | `/api/dashboard`, `/api/progress`, `/api/goals` |
+| Guidance/catalogue | `/api/level/overview`, `/api/pathways`, `/courses`, `/colleges`, `/careers`, `/guides`, `/skills`, `/resources` |
+| Research | `/api/research/search` |
+| Identify | `/api/identify/questions`, `/submit`, `/latest` |
+| Dashboard and tracking | `/api/dashboard`, `/api/progress`, `/api/goals` |
 
-Register and login return `{ "access_token", "token_type": "bearer" }`. For Swagger “Authorize”, use `/api/auth/token` with **username = email**.
+Authenticated browser pages keep the access token in `localStorage` and send it as a bearer token. For Swagger's OAuth2 Authorize flow, use `/api/auth/token` with the account email as the username.
 
-## Database
+## Known Limitations
 
-SQLite path (default): `database/rise.db`.
+- Tokens are stateless; logout clears the browser token but does not revoke a copied token before its expiry.
+- Catalogue content is manually maintained seed data. Admission requirements, links, dates, fees, and eligibility can change; verify them with the relevant official authority.
+- The recommendation questionnaire is a short interest exercise, not a psychometric or aptitude test.
 
-Tables include users, profiles, pathways, courses, colleges, careers, skills, resources, guides, skill progress, goals and identify sessions.
+## Further Reading
 
-Catalogue rows are inserted automatically the first time the app starts. User data persists across restarts.
-
-## Screenshots
-
-Add screenshots here after running locally (landing page, dashboard, Intermediate college guidance, Identify results).
-
-Suggested files: `docs/screenshots/landing.png`, `docs/screenshots/dashboard.png`.
-
-## Security notes
-
-- Never commit `.env`
-- Passwords are hashed; they are not stored or returned in plaintext
-- College cut-offs and fees are not fabricated; official URLs are provided instead
-
-## Licence
-
-Educational project. Official portals (TG EAPCET, JoSAA, NTA, universities) remain the source of truth for admissions.
+See [docs/architecture.md](docs/architecture.md) for a concise architecture diagram.

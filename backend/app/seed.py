@@ -112,6 +112,60 @@ PATHWAYS = [
         "future_opportunities": "M.Tech, PSU applications where eligible, design and manufacturing roles, and consulting with extra preparation.",
     },
     {
+        "education_level": "btech",
+        "title": "Computer Science and Engineering",
+        "slug": "btech-branch-cse",
+        "category": "engineering-branch",
+        "summary": "Explore software, systems, data, AI and security subjects offered by your department.",
+        "details": "Build programming, data structures, databases, operating systems and networks fundamentals. Specialisations and course names vary by institution. Try a small project or faculty-led research/internship, then prepare a clear explanation of your work for placements. Check your university syllabus and the current GATE or recruiter eligibility notice before planning an exam or role.",
+        "future_opportunities": "Software engineering, quality engineering, data roles, postgraduate study and research, depending on skills and current eligibility.",
+    },
+    {
+        "education_level": "btech",
+        "title": "Information Technology",
+        "slug": "btech-branch-it",
+        "category": "engineering-branch",
+        "summary": "Explore software delivery, networks, databases and cloud or security electives where offered.",
+        "details": "Strengthen programming, databases, networking, operating systems and software engineering. Build a small deployed project and seek internships through official college or employer channels. Subjects and placement rules vary; check your department syllabus and each employer's eligibility criteria.",
+        "future_opportunities": "Software development, IT operations, cloud and network roles, security support and postgraduate study, based on demonstrated skills.",
+    },
+    {
+        "education_level": "btech",
+        "title": "Electronics and Communication Engineering",
+        "slug": "btech-branch-ece",
+        "category": "engineering-branch",
+        "summary": "Explore circuits, signals, communication systems, embedded design and VLSI electives where offered.",
+        "details": "Develop circuit analysis, digital design, signals, embedded programming and lab documentation. A small microcontroller or signal-processing project can help build practical evidence. Internship and placement requirements differ by employer; use the department syllabus and official role descriptions to plan.",
+        "future_opportunities": "Embedded systems, electronics testing and design, communications, semiconductor-related roles, software roles with additional practice, and higher study.",
+    },
+    {
+        "education_level": "btech",
+        "title": "Electrical and Electronics Engineering",
+        "slug": "btech-branch-eee",
+        "category": "engineering-branch",
+        "summary": "Explore power systems, machines, control, power electronics and energy electives where offered.",
+        "details": "Build circuit, electrical machines, control and power-system fundamentals alongside safe lab practice. Use simulation or supervised lab projects to demonstrate skills. GATE papers, recruitment rules and job eligibility change; verify the relevant official notice before applying.",
+        "future_opportunities": "Power and energy, electrical design, controls, testing, public-sector recruitment where eligible, and postgraduate study.",
+    },
+    {
+        "education_level": "btech",
+        "title": "Mechanical Engineering",
+        "slug": "btech-branch-mechanical",
+        "category": "engineering-branch",
+        "summary": "Explore design, manufacturing, thermal sciences, materials and automation electives where offered.",
+        "details": "Strengthen engineering mechanics, materials, thermodynamics, manufacturing and engineering drawing. Practise a CAD or manufacturing project using tools available through your department. Seek supervised lab or industry experience and verify each internship's safety and eligibility requirements.",
+        "future_opportunities": "Product and machine design, manufacturing, quality, operations, automation and postgraduate study.",
+    },
+    {
+        "education_level": "btech",
+        "title": "Civil Engineering",
+        "slug": "btech-branch-civil",
+        "category": "engineering-branch",
+        "summary": "Explore structural, geotechnical, transport, water and construction-management subjects where offered.",
+        "details": "Build fundamentals in structures, materials, surveying, soil, water and construction methods. Use supervised field or lab work and learn relevant drafting or analysis tools taught by your department. Professional responsibilities and public recruitment eligibility depend on current rules; verify official notices.",
+        "future_opportunities": "Infrastructure design and delivery, site and quality engineering, transport and water projects, public-sector roles where eligible, and higher study.",
+    },
+    {
         "education_level": "other",
         "title": "Map your current stage",
         "slug": "other-map",
@@ -192,6 +246,26 @@ COURSES = [
         "careers": "Civil services preparation, policy-adjacent roles, journalism, postgraduate arts.",
         "skills": "Writing, critical reading, research basics",
         "tags": "people,creative,teaching",
+    },
+    {
+        "name": "Bachelor of Computer Applications (BCA)",
+        "category": "computing",
+        "education_level": "intermediate",
+        "description": "Undergraduate computing programme; subjects, duration and practical depth vary by university and current programme regulations.",
+        "eligibility": "Check the target university's current admission notice. Mathematics or other subject requirements can differ between programmes.",
+        "careers": "Entry-level software or IT roles with practical skills, and further study such as MCA where eligible.",
+        "skills": "Programming fundamentals, databases, web development, communication, version control",
+        "tags": "technical,analytical,computing",
+    },
+    {
+        "name": "B.Sc. Mathematics / Physics / Chemistry",
+        "category": "science",
+        "education_level": "intermediate",
+        "description": "Subject-focused science degrees; available combinations and curriculum structure vary by university.",
+        "eligibility": "Confirm required Intermediate subjects and admission criteria in the current university notice.",
+        "careers": "Further study, laboratory or technical support roles, teaching after required qualifications, and analytics with additional skills.",
+        "skills": "Quantitative reasoning, laboratory or computational methods, research writing",
+        "tags": "analytical,science,technical",
     },
     {
         "name": "B.Pharmacy",
@@ -640,14 +714,22 @@ GUIDES = [
 
 
 def seed_if_empty(db: Session) -> None:
-    if db.query(Pathway).first():
-        return
-
-    db.add_all([Pathway(**row) for row in PATHWAYS])
-    db.add_all([Course(**row) for row in COURSES])
-    db.add_all([College(**row) for row in COLLEGES])
-    db.add_all([Career(**row) for row in CAREERS])
-    db.add_all([Skill(**row) for row in SKILLS])
-    db.add_all([Resource(**row) for row in RESOURCES])
-    db.add_all([Guide(**row) for row in GUIDES])
+    _add_missing(db, Pathway, PATHWAYS, ("slug",))
+    _add_missing(db, Course, COURSES, ("name", "education_level"))
+    _add_missing(db, College, COLLEGES, ("name",))
+    _add_missing(db, Career, CAREERS, ("name", "education_level"))
+    _add_missing(db, Skill, SKILLS, ("name",))
+    _add_missing(db, Resource, RESOURCES, ("title", "url"))
+    _add_missing(db, Guide, GUIDES, ("education_level", "topic", "title"))
     db.commit()
+
+
+def _add_missing(db: Session, model, records: list[dict], key_fields: tuple[str, ...]) -> None:
+    columns = [getattr(model, field) for field in key_fields]
+    existing = {tuple(row) for row in db.query(*columns).all()}
+    for record in records:
+        key = tuple(record[field] for field in key_fields)
+        if key in existing:
+            continue
+        db.add(model(**record))
+        existing.add(key)

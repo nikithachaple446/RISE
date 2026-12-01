@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 EducationLevel = Literal["ssc", "intermediate", "degree", "btech", "other"]
 ProgressStatus = Literal["not_started", "in_progress", "completed"]
@@ -15,10 +15,29 @@ class RegisterRequest(BaseModel):
     confirm_password: str = Field(min_length=8, max_length=128)
     education_level: EducationLevel
 
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def trim_full_name(cls, value: str) -> str:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("password", "confirm_password")
+    @classmethod
+    def enforce_bcrypt_input_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be at most 72 UTF-8 bytes.")
+        return value
+
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def enforce_bcrypt_input_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must be at most 72 UTF-8 bytes.")
+        return value
 
 
 class TokenResponse(BaseModel):
@@ -50,6 +69,11 @@ class ProfileUpdate(BaseModel):
     bio: str | None = Field(default=None, max_length=1000)
     interests: str | None = Field(default=None, max_length=500)
 
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def trim_full_name(cls, value: str | None) -> str | None:
+        return value.strip() if isinstance(value, str) else value
+
 
 class ProfileResponse(BaseModel):
     user: UserPublic
@@ -65,12 +89,12 @@ class ProfileResponse(BaseModel):
 
 
 class IdentifyAnswer(BaseModel):
-    question_id: str
-    option_id: str
+    question_id: str = Field(min_length=1, max_length=32)
+    option_id: str = Field(min_length=1, max_length=32)
 
 
 class IdentifySubmit(BaseModel):
-    answers: list[IdentifyAnswer]
+    answers: list[IdentifyAnswer] = Field(min_length=4, max_length=4)
 
 
 class ProgressUpdate(BaseModel):
@@ -81,8 +105,18 @@ class GoalCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     notes: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("title", mode="before")
+    @classmethod
+    def trim_title(cls, value: str) -> str:
+        return value.strip() if isinstance(value, str) else value
+
 
 class GoalUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=200)
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=1000)
     status: GoalStatus | None = None
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def trim_title(cls, value: str | None) -> str | None:
+        return value.strip() if isinstance(value, str) else value

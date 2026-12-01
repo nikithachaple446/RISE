@@ -34,6 +34,7 @@
     }
     if (response.status === 401 && !opts.allowUnauthorized) {
       localStorage.removeItem("rise_token");
+      localStorage.removeItem("rise_user");
       if (!/login\.html$/.test(global.location.pathname)) {
         global.location.href = "login.html";
       }

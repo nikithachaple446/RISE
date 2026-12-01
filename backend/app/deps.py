@@ -24,10 +24,13 @@ def get_current_user(
         subject = payload.get("sub")
         if not subject:
             raise credentials_error
-    except jwt.PyJWTError:
+        user_id = int(subject)
+        if user_id < 1:
+            raise credentials_error
+    except (jwt.PyJWTError, TypeError, ValueError):
         raise credentials_error
 
-    user = db.get(User, int(subject))
+    user = db.get(User, user_id)
     if not user:
         raise credentials_error
     return user

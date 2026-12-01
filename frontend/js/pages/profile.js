@@ -6,6 +6,7 @@
   const form = document.getElementById("profile-form");
   const alertBox = document.getElementById("form-alert");
   const submit = document.getElementById("submit-btn");
+  let profileLoaded = false;
 
   try {
     const profile = await RISE.api("/profile");
@@ -21,12 +22,21 @@
     form.stream.value = profile.stream || "";
     form.bio.value = profile.bio || "";
     form.interests.value = profile.interests || "";
+    profileLoaded = true;
   } catch (err) {
     RISE.layout.showAlert(alertBox, err.message);
   }
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
+    if (!profileLoaded) {
+      RISE.layout.showAlert(alertBox, "Profile data is not ready yet. Reload the page and try again.");
+      return;
+    }
+    if (form.full_name.value.trim().length < 2) {
+      RISE.layout.showAlert(alertBox, "Enter your full name.");
+      return;
+    }
     submit.disabled = true;
     try {
       const updated = await RISE.api("/profile", {

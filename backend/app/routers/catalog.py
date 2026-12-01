@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import LEVEL_LABELS, Career, College, Course, Guide, Pathway, Resource, Skill, User
+from ..models import EDUCATION_LEVELS, LEVEL_LABELS, Career, College, Course, Guide, Pathway, Resource, Skill, User
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 
@@ -153,23 +153,32 @@ def list_skills(
 def list_resources(
     category: str | None = None,
     q: str | None = Query(default=None),
+    education_level: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict:
+    level = education_level or current_user.education_level
+    if level not in EDUCATION_LEVELS:
+        raise HTTPException(status_code=422, detail="Choose a valid educational level.")
     query = db.query(Resource)
     if category:
         query = query.filter(Resource.category == category)
     if q:
         like = f"%{q.strip()}%"
-        query = query.filter(or_(Resource.title.ilike(like), Resource.description.ilike(like)))
+        query = query.filter(
+            or_(
+                Resource.title.ilike(like),
+                Resource.description.ilike(like),
+                Resource.provider.ilike(like),
+                Resource.skill_name.ilike(like),
+            )
+        )
     items = []
     for resource in query.order_by(Resource.title).all():
         levels = [part.strip() for part in resource.education_levels.split(",")]
-        if current_user.education_level in levels or "other" in levels:
+        if level in levels or "other" in levels:
             items.append(_row(resource))
-    if not items:
-        items = [_row(r) for r in db.query(Resource).all()]
-    return {"items": items}
+    return {"education_level": level, "items": items}
 
 
 @router.get("/level/overview")

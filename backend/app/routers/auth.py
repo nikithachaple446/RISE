@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -39,9 +40,13 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> TokenRe
         education_level=payload.education_level,
     )
     db.add(user)
-    db.flush()
-    db.add(Profile(user_id=user.id))
-    db.commit()
+    try:
+        db.flush()
+        db.add(Profile(user_id=user.id))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
     db.refresh(user)
     return TokenResponse(access_token=create_access_token(str(user.id)))
 

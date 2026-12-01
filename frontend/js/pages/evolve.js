@@ -9,6 +9,8 @@
   const alertBox = document.getElementById("form-alert");
 
   async function refresh() {
+    summary.innerHTML = '<p class="muted" role="status">Loading your goals and progress…</p>';
+    list.innerHTML = "";
     const [dash, goals, progress] = await Promise.all([
       RISE.api("/dashboard"),
       RISE.api("/goals"),
@@ -39,7 +41,7 @@
           return item.status !== "not_started";
         })
         .map(function (item) {
-          return item.name + " (" + item.status.replace("_", " ") + ")";
+          return RISE.layout.escapeHtml(item.name) + " (" + RISE.layout.escapeHtml(item.status.replace("_", " ")) + ")";
         })
         .join(", ") +
       "</p>";
@@ -74,24 +76,46 @@
       const remove = card.querySelector("[data-delete]");
       if (complete) {
         complete.addEventListener("click", async function () {
-          await RISE.api("/goals/" + id, { method: "PUT", body: JSON.stringify({ status: "completed" }) });
-          await refresh();
+          complete.disabled = true;
+          try {
+            await RISE.api("/goals/" + id, { method: "PUT", body: JSON.stringify({ status: "completed" }) });
+            RISE.layout.showAlert(alertBox, "Goal marked complete.", "success");
+            await refresh();
+          } catch (err) {
+            RISE.layout.showAlert(alertBox, err.message);
+            complete.disabled = false;
+          }
         });
       }
       remove.addEventListener("click", async function () {
-        await RISE.api("/goals/" + id, { method: "DELETE" });
-        await refresh();
+        remove.disabled = true;
+        try {
+          await RISE.api("/goals/" + id, { method: "DELETE" });
+          RISE.layout.showAlert(alertBox, "Goal removed.", "success");
+          await refresh();
+        } catch (err) {
+          RISE.layout.showAlert(alertBox, err.message);
+          remove.disabled = false;
+        }
       });
     });
   }
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
+    const title = form.title.value.trim();
+    if (title.length < 2) {
+      RISE.layout.showAlert(alertBox, "Enter a goal with at least two characters.");
+      return;
+    }
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    submit.textContent = "Adding goal…";
     try {
       await RISE.api("/goals", {
         method: "POST",
         body: JSON.stringify({
-          title: form.title.value.trim(),
+          title: title,
           notes: form.notes.value.trim(),
         }),
       });
@@ -100,6 +124,9 @@
       await refresh();
     } catch (err) {
       RISE.layout.showAlert(alertBox, err.message);
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Add goal";
     }
   });
 

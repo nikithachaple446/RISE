@@ -1,6 +1,9 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import ROOT_DIR, get_settings
@@ -11,13 +14,40 @@ from .seed import seed_if_empty
 settings = get_settings()
 FRONTEND_DIR = ROOT_DIR / "frontend"
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_if_empty(db)
+    finally:
+        db.close()
+    yield
+
 app = FastAPI(
     title="RISE API",
     description="Student guidance platform — Research, Identify, Skill, Evolve.",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def sanitized_validation_error(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {"loc": error["loc"], "msg": error["msg"], "type": error["type"]}
+                for error in exc.errors()
+            ]
+        },
+    )
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,16 +63,6 @@ app.include_router(catalog.router)
 app.include_router(research.router)
 app.include_router(identify.router)
 app.include_router(progress.router)
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        seed_if_empty(db)
-    finally:
-        db.close()
 
 
 @app.get("/api/health")

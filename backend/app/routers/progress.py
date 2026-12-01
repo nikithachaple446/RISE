@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -44,7 +46,18 @@ def dashboard(
 ) -> dict:
     skills = db.query(Skill).all()
     progress_rows = db.query(SkillProgress).filter(SkillProgress.user_id == current_user.id).all()
-    by_skill = {row.skill_id: row.status for row in progress_rows}
+    relevant_skills = [
+        skill
+        for skill in skills
+        if current_user.education_level in skill.education_levels.split(",")
+        or current_user.education_level == "other"
+    ]
+    relevant_skill_ids = {skill.id for skill in relevant_skills}
+    by_skill = {
+        row.skill_id: row.status
+        for row in progress_rows
+        if row.skill_id in relevant_skill_ids
+    }
     completed = sum(1 for status in by_skill.values() if status == "completed")
     in_progress = sum(1 for status in by_skill.values() if status == "in_progress")
     goals = db.query(Goal).filter(Goal.user_id == current_user.id).order_by(Goal.created_at.desc()).all()
@@ -54,9 +67,6 @@ def dashboard(
         .order_by(IdentifySession.created_at.desc())
         .first()
     )
-    relevant_skills = [
-        s for s in skills if current_user.education_level in s.education_levels.split(",") or current_user.education_level == "other"
-    ]
     total = max(len(relevant_skills), 1)
     percent = round(((completed + 0.5 * in_progress) / total) * 100)
     return {
@@ -67,12 +77,18 @@ def dashboard(
         "progress": {
             "completed_skills": completed,
             "in_progress_skills": in_progress,
-            "tracked_skills": len(by_skill),
+            "tracked_skills": sum(1 for value in by_skill.values() if value != "not_started"),
             "percent": min(percent, 100),
         },
         "goals_count": len(goals),
         "active_goals": sum(1 for g in goals if g.status == "active"),
+        "goal_preview": [
+            {"id": goal.id, "title": goal.title, "notes": goal.notes}
+            for goal in goals
+            if goal.status == "active"
+        ][:3],
         "has_identify": identified is not None,
+        "latest_recommendations": json.loads(identified.recommendations) if identified else None,
         "next_steps": NEXT_STEPS.get(current_user.education_level, NEXT_STEPS["other"]),
     }
 
@@ -113,6 +129,9 @@ def update_progress(
 ) -> dict:
     skill = db.get(Skill, skill_id)
     if not skill:
+        raise HTTPException(status_code=404, detail="Skill not found.")
+    levels = {part.strip() for part in skill.education_levels.split(",")}
+    if current_user.education_level != "other" and current_user.education_level not in levels:
         raise HTTPException(status_code=404, detail="Skill not found.")
     row = (
         db.query(SkillProgress)

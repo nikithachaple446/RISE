@@ -45,20 +45,30 @@
       '<div id="college-list">' +
       renderColleges(colleges.items) +
       "</div>";
-    queueMicrotask(function () {
-      const form = document.getElementById("college-filters");
-      if (!form) return;
-      form.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        const params = new URLSearchParams();
-        if (form.q.value.trim()) params.set("q", form.q.value.trim());
-        if (form.city.value.trim()) params.set("city", form.city.value.trim());
-        if (form.college_type.value) params.set("college_type", form.college_type.value);
-        const list = document.getElementById("college-list");
-        list.textContent = "Loading…";
+    document.addEventListener("submit", async function (event) {
+      const form = event.target;
+      if (!form || form.id !== "college-filters") return;
+      event.preventDefault();
+      const params = new URLSearchParams();
+      if (form.q.value.trim()) params.set("q", form.q.value.trim());
+      if (form.city.value.trim()) params.set("city", form.city.value.trim());
+      if (form.college_type.value) params.set("college_type", form.college_type.value);
+      const list = document.getElementById("college-list");
+      const filterButton = form.querySelector('button[type="submit"]');
+      filterButton.disabled = true;
+      filterButton.textContent = "Filtering…";
+      list.textContent = "Loading…";
+      try {
         const data = await RISE.api("/colleges?" + params.toString());
         list.innerHTML = renderColleges(data.items);
-      });
+      } catch (err) {
+        list.innerHTML = '<p class="alert alert-error">' +
+          RISE.layout.escapeHtml(err.message) +
+          "</p>";
+      } finally {
+        filterButton.disabled = false;
+        filterButton.textContent = "Filter";
+      }
     });
     return (
       '<section><h2 class="section-heading">Colleges</h2>' +
@@ -90,11 +100,11 @@
             RISE.layout.escapeHtml(item.title) +
             "</h3><p>" +
             RISE.layout.escapeHtml(item.summary) +
-            "</p><p>" +
+            "</p><details class=\"guidance-details\"><summary>Details and possible next steps</summary><p>" +
             RISE.layout.escapeHtml(item.details) +
             "</p><p><strong>Later options:</strong> " +
             RISE.layout.escapeHtml(item.future_opportunities) +
-            "</p></article>"
+            "</p></details></article>"
           );
         })
         .join("") +
@@ -141,9 +151,13 @@
             RISE.layout.escapeHtml(item.name) +
             "</h3><p>" +
             RISE.layout.escapeHtml(item.description) +
-            "</p><p><strong>Eligibility:</strong> " +
+            "</p><details class=\"guidance-details\"><summary>Eligibility, skills and careers</summary><p><strong>Eligibility:</strong> " +
             RISE.layout.escapeHtml(item.eligibility) +
-            "</p></article>"
+            "</p><p><strong>Careers:</strong> " +
+            RISE.layout.escapeHtml(item.careers) +
+            "</p><p><strong>Skills to explore:</strong> " +
+            RISE.layout.escapeHtml(item.skills) +
+            "</p></details></article>"
           );
         })
         .join("") +
@@ -166,8 +180,7 @@
             RISE.layout.escapeHtml(item.city + ", " + item.state) +
             " · " +
             RISE.layout.escapeHtml(item.college_type) +
-            "</p>" +
-            "<p><strong>Admission routes:</strong> " +
+            "</p><details class=\"guidance-details\"><summary>Admission, eligibility and costs</summary><p><strong>Admission routes:</strong> " +
             RISE.layout.escapeHtml(item.admission_routes) +
             "</p>" +
             "<p><strong>Eligibility:</strong> " +
@@ -181,7 +194,7 @@
             "</p>" +
             "<p><strong>Fees:</strong> " +
             RISE.layout.escapeHtml(item.fee_note) +
-            "</p>" +
+            "</p></details>" +
             '<p><a class="button button-secondary" href="' +
             RISE.layout.escapeHtml(item.official_url) +
             '" target="_blank" rel="noopener">Official website</a></p>' +

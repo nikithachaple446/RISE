@@ -4,7 +4,11 @@
   RISE.layout.mount(user);
 
   const root = document.getElementById("skill-root");
-  await render();
+  try {
+    await render();
+  } catch (err) {
+    root.innerHTML = '<p class="alert alert-error">' + RISE.layout.escapeHtml(err.message) + "</p>";
+  }
 
   async function render() {
     root.innerHTML = '<p class="muted">Loading skills…</p>';
@@ -23,6 +27,7 @@
     });
     root.innerHTML =
       '<p class="section-intro">Track skills that fit your level. Free resources are official or well-known public sites — certificates are optional practice, not job guarantees.</p>' +
+      (!skills.items.length ? '<p class="muted">No skills are currently listed for your level.</p>' : "") +
       Object.keys(groups)
         .map(function (category) {
           if (!groups[category].length) return "";
@@ -45,11 +50,12 @@
                   RISE.layout.escapeHtml(skill.description) +
                   "</p><p><strong>Roadmap:</strong> " +
                   RISE.layout.escapeHtml(skill.roadmap) +
-                  '</p><label>Progress <select class="status-select">' +
+                  '</p><label>Progress <select class="status-select" data-saved-status="' + status + '">' +
                   option("not_started", "Not started", status) +
                   option("in_progress", "In progress", status) +
                   option("completed", "Completed", status) +
                   "</select></label>" +
+                  '<p class="skill-feedback muted" role="status"></p>' +
                   (related.length
                     ? "<ul class=\"plain-list\">" +
                       related
@@ -74,27 +80,43 @@
         })
         .join("") +
       '<h2 class="section-heading">More free resources</h2><div class="explore-grid">' +
-      resources.items
-        .map(function (item) {
-          return (
-            '<article class="card explore-card"><h3>' +
-            RISE.layout.escapeHtml(item.title) +
-            "</h3><p>" +
-            RISE.layout.escapeHtml(item.description) +
-            '</p><a class="button button-secondary" href="' +
-            RISE.layout.escapeHtml(item.url) +
-            '" target="_blank" rel="noopener">Open</a></article>'
-          );
-        })
-        .join("") +
+      (resources.items.length
+        ? resources.items
+            .map(function (item) {
+              return (
+                '<article class="card explore-card"><h3>' +
+                RISE.layout.escapeHtml(item.title) +
+                "</h3><p>" +
+                RISE.layout.escapeHtml(item.description) +
+                '</p><a class="button button-secondary" href="' +
+                RISE.layout.escapeHtml(item.url) +
+                '" target="_blank" rel="noopener">Open</a></article>'
+              );
+            })
+            .join("")
+        : '<p class="muted">No learning resources match your level yet.</p>') +
       "</div>";
 
     root.querySelectorAll("[data-skill]").forEach(function (card) {
       card.querySelector("select").addEventListener("change", async function (event) {
-        await RISE.api("/progress/" + card.getAttribute("data-skill"), {
-          method: "PUT",
-          body: JSON.stringify({ status: event.target.value }),
-        });
+        const select = event.target;
+        const previous = select.dataset.savedStatus;
+        const feedback = card.querySelector(".skill-feedback");
+        select.disabled = true;
+        feedback.textContent = "Saving…";
+        try {
+          await RISE.api("/progress/" + card.getAttribute("data-skill"), {
+            method: "PUT",
+            body: JSON.stringify({ status: select.value }),
+          });
+          select.dataset.savedStatus = select.value;
+          feedback.textContent = "Progress saved.";
+        } catch (err) {
+          select.value = previous;
+          feedback.textContent = err.message;
+        } finally {
+          select.disabled = false;
+        }
       });
     });
   }

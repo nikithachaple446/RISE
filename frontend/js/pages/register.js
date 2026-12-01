@@ -32,6 +32,10 @@
       RISE.layout.showAlert(alertBox, "Password must be at least 8 characters.");
       return;
     }
+    if (new TextEncoder().encode(payload.password).length > 72) {
+      RISE.layout.showAlert(alertBox, "Password must be at most 72 UTF-8 bytes.");
+      return;
+    }
     if (payload.password !== payload.confirm_password) {
       RISE.layout.showAlert(alertBox, "Password and confirm password do not match.");
       return;
@@ -49,8 +53,11 @@
       location.href = "dashboard.html";
     } catch (err) {
       RISE.layout.showAlert(alertBox, err.message || "Could not create the account.");
-      submit.disabled = false;
-      submit.textContent = "Create account";
+    } finally {
+      if (submit.disabled) {
+        submit.disabled = false;
+        submit.textContent = "Create account";
+      }
     }
   });
 })();

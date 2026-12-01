@@ -19,6 +19,16 @@ a {
   color: inherit;
 }
 
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #bd6e00;
+  outline-offset: 3px;
+}
+
 img,
 svg {
   display: block;
@@ -80,13 +90,13 @@ svg {
   gap: 10px;
 }
 
-.nav-toggle,
 .nav-toggle-label {
   display: none;
 }
 
 .button {
   display: inline-block;
+  min-height: 44px;
   padding: 11px 20px;
   border-radius: 8px;
   text-decoration: none;
@@ -436,7 +446,7 @@ svg {
   .path-grid,
   .explore-grid,
   .value-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .rise-flow {
@@ -459,10 +469,15 @@ svg {
   }
 
   .nav-toggle-label {
-    display: block;
+    display: grid;
     margin-left: auto;
-    width: 28px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
     cursor: pointer;
+    border: 0;
+    padding: 0;
+    background: transparent;
   }
 
   .nav-toggle-label span:first-child,
@@ -502,8 +517,8 @@ svg {
     width: 100%;
   }
 
-  .nav-toggle:checked ~ .site-nav,
-  .nav-toggle:checked ~ .header-actions {
+  .nav-toggle-label[aria-expanded="true"] ~ .site-nav,
+  .nav-toggle-label[aria-expanded="true"] ~ .header-actions {
     display: flex;
     flex-direction: column;
     margin: 0;
@@ -562,6 +577,7 @@ input,
 select,
 textarea {
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid #c5d2dc;
   border-radius: 8px;
@@ -581,6 +597,24 @@ textarea {
   display: grid;
   gap: 16px;
   margin-top: 16px;
+}
+
+.guidance-details {
+  margin-top: 14px;
+  border-top: 1px solid #e4ebf1;
+}
+
+.guidance-details summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1f6f8b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guidance-details[open] summary {
+  margin-bottom: 10px;
 }
 
 .filter-bar {
@@ -711,8 +745,44 @@ header .button {
 }
 
 @media (max-width: 900px) {
-  .page-hero,
+  .page-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .path-grid,
+  .explore-grid,
+  .value-list {
+    grid-template-columns: 1fr;
+  }
+
   .stat-grid {
     grid-template-columns: 1fr;
+  }
+
+  .app-main,
+  .narrow {
+    padding: 32px 16px 56px;
+  }
+
+  .padded {
+    padding: 18px;
+  }
+
+  .filter-bar {
+    align-items: stretch;
+  }
+
+  .filter-bar label {
+    flex-basis: 100%;
+  }
+
+  .filter-bar > button {
+    width: 100%;
   }
 }

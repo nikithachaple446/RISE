@@ -60,7 +60,13 @@
           return "<li class=\"card\">" + RISE.layout.escapeHtml(step) + "</li>";
         })
         .join("") +
-      "</ol>";
+      "</ol>" +
+      '<section class="dashboard-followup"><h2 class="section-heading">Your saved recommendations</h2>' +
+      renderRecommendations(data.latest_recommendations) +
+      "</section>" +
+      '<section class="dashboard-followup"><h2 class="section-heading">Active goals</h2>' +
+      renderGoals(data.goal_preview) +
+      "</section>";
   } catch (err) {
     root.innerHTML = '<p class="alert alert-error">' + RISE.layout.escapeHtml(err.message) + "</p>";
   }
@@ -84,6 +90,51 @@
       '</p><a class="button button-secondary" href="' +
       href +
       '">Open</a></article>'
+    );
+  }
+
+  function renderRecommendations(recommendations) {
+    if (!recommendations) {
+      return '<p class="muted">Complete Identify to save recommendations for your current level.</p>';
+    }
+    const items = []
+      .concat((recommendations.pathways || []).map(function (item) {
+        return { category: "Pathway", title: item.title, reason: item.why_recommended };
+      }))
+      .concat((recommendations.courses || []).map(function (item) {
+        return { category: "Course", title: item.name, reason: item.why_recommended };
+      }))
+      .concat((recommendations.careers || []).map(function (item) {
+        return { category: "Career", title: item.name, reason: item.why_recommended };
+      }));
+    if (!items.length) {
+      return '<p class="muted">No saved recommendations are available yet.</p>';
+    }
+    return (
+      '<ul class="plain-list dashboard-recommendations">' +
+      items.slice(0, 3).map(function (item) {
+        return (
+          "<li><p class=\"muted\">" + RISE.layout.escapeHtml(item.category) + "</p><strong>" +
+          RISE.layout.escapeHtml(item.title) +
+          "</strong><p>" + RISE.layout.escapeHtml(item.reason || "Explore this option alongside your current interests.") + "</p></li>"
+        );
+      }).join("") +
+      "</ul><p><a href=\"identify.html\">Review all saved recommendations</a></p>"
+    );
+  }
+
+  function renderGoals(goals) {
+    if (!goals || !goals.length) {
+      return '<p class="muted">No active goals. Add a small next step in Evolve.</p>';
+    }
+    return (
+      '<ul class="plain-list dashboard-goals">' +
+      goals.map(function (goal) {
+        return "<li><strong>" + RISE.layout.escapeHtml(goal.title) + "</strong>" +
+          (goal.notes ? "<p>" + RISE.layout.escapeHtml(goal.notes) + "</p>" : "") +
+          "</li>";
+      }).join("") +
+      "</ul><p><a href=\"evolve.html\">Manage goals</a></p>"
     );
   }
 })();

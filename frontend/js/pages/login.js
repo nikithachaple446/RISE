@@ -32,8 +32,11 @@
       location.href = "dashboard.html";
     } catch (err) {
       RISE.layout.showAlert(alertBox, err.message || "Could not sign in.");
-      submit.disabled = false;
-      submit.textContent = "Login";
+    } finally {
+      if (submit.disabled) {
+        submit.disabled = false;
+        submit.textContent = "Login";
+      }
     }
   });
 })();

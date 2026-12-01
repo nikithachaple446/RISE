@@ -33,9 +33,8 @@
       '<header class="site-header">' +
       '<div class="header-inner">' +
       '<a class="logo" href="index.html">RISE</a>' +
-      '<input class="nav-toggle" type="checkbox" id="nav-toggle" />' +
-      '<label class="nav-toggle-label" for="nav-toggle"><span></span><span class="visually-hidden">Open menu</span></label>' +
-      '<nav class="site-nav" aria-label="Main">' +
+      '<button class="nav-toggle-label" type="button" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><span></span><span class="visually-hidden">Toggle navigation</span></button>' +
+      '<nav class="site-nav" id="site-nav" aria-label="Main">' +
       (loggedIn ? appNav : publicNav) +
       "</nav>" +
       '<div class="header-actions">' +
@@ -76,6 +75,13 @@
         global.RISE.auth.logout();
       });
     }
+    const navToggle = document.getElementById("nav-toggle");
+    if (navToggle) {
+      navToggle.addEventListener("click", function () {
+        const expanded = navToggle.getAttribute("aria-expanded") === "true";
+        navToggle.setAttribute("aria-expanded", String(!expanded));
+      });
+    }
   }
 
   function showAlert(container, message, type) {
@@ -84,7 +90,7 @@
       '<p class="alert alert-' +
       (type || "error") +
       '" role="status">' +
-      message +
+      escapeHtml(message) +
       "</p>";
   }
 
